@@ -8,12 +8,17 @@ from flask import Flask, jsonify, render_template, request
 import pandas as pd
 import requests
 import yfinance as yf
+from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 from model_utils import train_and_predict_model
 
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# VADER's polarity_scores is a pure function over its (immutable) lexicon, so
+# one shared analyzer instance is safe to call from multiple request threads.
+_SENTIMENT_ANALYZER = SentimentIntensityAnalyzer()
 
 TICKER_RE = re.compile(r'^[A-Z]{1,6}(\.[A-Z]{1,3})?$')
 
@@ -176,6 +181,60 @@ def download_stock_history(ticker):
     return nasdaq_frame
 
 
+def _sentiment_label(compound_score):
+    if compound_score >= 0.05:
+        return 'positive'
+    if compound_score <= -0.05:
+        return 'negative'
+    return 'neutral'
+
+
+def fetch_news_sentiment(ticker, limit=6):
+    """Recent headlines for the ticker (via yfinance) scored with VADER.
+
+    News/sentiment is informational context only - it is not fed into the
+    forecasting model. Best-effort: returns an empty result rather than
+    failing the whole prediction if Yahoo has no news or the request fails.
+    """
+    try:
+        raw_items = yf.Ticker(ticker).news or []
+    except Exception as e:
+        logger.warning("News fetch failed for %s: %s", ticker, e)
+        return {'articles': [], 'overall_score': None, 'overall_label': None}
+
+    articles = []
+    for item in raw_items[:limit]:
+        content = item.get('content', item)  # tolerate older/newer yfinance shapes
+        title = content.get('title')
+        if not title:
+            continue
+
+        provider = content.get('provider') or {}
+        url = (content.get('canonicalUrl') or content.get('clickThroughUrl') or {}).get('url')
+        pub_date = content.get('pubDate')
+        published = None
+        if pub_date:
+            try:
+                published = pd.to_datetime(pub_date).strftime('%b %d, %Y')
+            except (ValueError, TypeError):
+                published = None
+
+        score = _SENTIMENT_ANALYZER.polarity_scores(title)['compound']
+        articles.append({
+            'title': title,
+            'publisher': provider.get('displayName') or 'Unknown source',
+            'url': url,
+            'published': published,
+            'score': round(score, 3),
+            'label': _sentiment_label(score),
+        })
+
+    overall_score = round(sum(a['score'] for a in articles) / len(articles), 3) if articles else None
+    overall_label = _sentiment_label(overall_score) if overall_score is not None else None
+
+    return {'articles': articles, 'overall_score': overall_score, 'overall_label': overall_label}
+
+
 def _run_prediction_job(job_id, ticker):
     try:
         df = download_stock_history(ticker)
@@ -189,6 +248,31 @@ def _run_prediction_job(job_id, ticker):
         forecast_dates = pd.bdate_range(
             start=df.index[-1] + pd.offsets.BDay(1), periods=5
         )
+
+        transformer = result.get('transformer')
+
+        # Recent held-out days: actual close vs. what each model predicted,
+        # so accuracy is visible day-by-day rather than only as one RMSE number.
+        recent_actual = result['test_actual']
+        recent_predicted = result['test_predicted']
+        recent_offset = result['test_size'] - len(recent_actual)
+        recent_start_row = result['test_start_row'] + recent_offset
+        recent_dates = df.index[recent_start_row:recent_start_row + len(recent_actual)]
+        transformer_recent_predicted = transformer['test_predicted'] if transformer else [None] * len(recent_actual)
+        recent_comparison = [
+            {
+                'date': date.strftime('%a, %b %d'),
+                'actual': actual,
+                'ensemble_predicted': predicted,
+                'transformer_predicted': t_predicted,
+            }
+            for date, actual, predicted, t_predicted in zip(
+                recent_dates, recent_actual, recent_predicted, transformer_recent_predicted
+            )
+        ]
+
+        news = fetch_news_sentiment(ticker)
+
         prediction = {
             'ticker': ticker,
             'forecasts': [
@@ -204,7 +288,20 @@ def _run_prediction_job(job_id, ticker):
             'forecast_prices': result['prices'],
             'forecast_lower': result['lower'],
             'forecast_upper': result['upper'],
+            'recent_comparison': recent_comparison,
+            'news': news,
         }
+
+        if transformer:
+            prediction['transformer'] = {
+                'rmse': transformer['rmse'],
+                'mae': transformer['mae'],
+                'forecasts': [
+                    {'date': date.strftime('%a, %b %d'), 'price': price}
+                    for date, price in zip(forecast_dates, transformer['prices'])
+                ],
+            }
+
         with _JOBS_LOCK:
             _JOBS[job_id] = {'status': 'done', 'prediction': prediction}
     except ValueError as e:

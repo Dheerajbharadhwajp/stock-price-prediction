@@ -302,6 +302,111 @@
     transform: none !important;
   }
 
+  /* Chart zoom-range controls */
+  .chart-controls {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 0.5rem;
+  }
+
+  .range-btn {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-radius: 999px;
+    border: 1.5px solid rgba(108, 99, 255, 0.25);
+    background: rgba(255, 255, 255, 0.6);
+    color: var(--text-secondary);
+    cursor: pointer;
+    box-shadow: none;
+    transition: var(--transition);
+  }
+
+  .range-btn:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--primary);
+  }
+
+  .range-btn.active {
+    background: var(--primary-gradient);
+    border-color: transparent;
+    color: white;
+  }
+
+  /* Data tables (forecast, model comparison, recent accuracy) */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 0.75rem 0 1.25rem;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid rgba(108, 99, 255, 0.12);
+    white-space: nowrap;
+  }
+
+  th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .err-pos { color: var(--secondary); font-weight: 600; }
+  .err-neg { color: #00a884; font-weight: 600; }
+
+  /* Sentiment badges */
+  .sentiment-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-transform: capitalize;
+    margin-right: 0.4rem;
+  }
+
+  .sentiment-positive { background: rgba(0, 168, 132, 0.15); color: #00a884; }
+  .sentiment-negative { background: rgba(255, 107, 107, 0.15); color: #ee5253; }
+  .sentiment-neutral { background: rgba(99, 110, 114, 0.15); color: var(--text-secondary); }
+
+  .news-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .news-item {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgba(108, 99, 255, 0.1);
+  }
+
+  .news-item a {
+    color: var(--text-primary);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .news-item a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+
+  .news-item .hint {
+    display: block;
+    margin-top: 0.15rem;
+  }
+
   /* Responsive adjustments */
   @media (max-width: 768px) {
     .container {

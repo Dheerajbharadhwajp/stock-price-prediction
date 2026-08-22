@@ -41,7 +41,7 @@ def test_train_and_predict_model_rejects_invalid_forecast_days():
 
 def test_train_and_predict_model_shapes_and_metrics():
     data = _synthetic_ohlcv(MIN_ROWS + 40)
-    result = train_and_predict_model(data, forecast_days=5, epochs=2)
+    result = train_and_predict_model(data, forecast_days=5, epochs=2, include_transformer=False)
 
     assert len(result['prices']) == 5
     assert len(result['lower']) == 5
@@ -49,9 +49,29 @@ def test_train_and_predict_model_shapes_and_metrics():
     assert result['rmse'] >= 0
     assert result['mae'] >= 0
     assert result['test_size'] > 0
+    assert 'transformer' not in result
+
+    # test_actual/test_predicted line up and are capped at RECENT_TEST_DAYS
+    assert len(result['test_actual']) == len(result['test_predicted'])
+    assert len(result['test_actual']) <= result['test_size']
+    assert result['test_start_row'] + result['test_size'] == MIN_ROWS + 40
 
     # confidence band should bracket the point forecast and widen with horizon
     for lo, price, hi in zip(result['lower'], result['prices'], result['upper']):
         assert lo <= price <= hi
     widths = [hi - lo for lo, hi in zip(result['lower'], result['upper'])]
     assert widths == sorted(widths)
+
+
+def test_train_and_predict_model_includes_transformer_comparison():
+    data = _synthetic_ohlcv(MIN_ROWS + 40)
+    result = train_and_predict_model(data, forecast_days=5, epochs=2, include_transformer=True)
+
+    assert 'transformer' in result
+    transformer = result['transformer']
+    assert len(transformer['prices']) == 5
+    assert len(transformer['lower']) == 5
+    assert len(transformer['upper']) == 5
+    assert transformer['rmse'] >= 0
+    assert transformer['mae'] >= 0
+    assert len(transformer['test_predicted']) == len(result['test_actual'])
