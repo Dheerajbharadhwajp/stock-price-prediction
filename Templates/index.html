@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Stock Price Prediction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Stock Price Prediction</h1>
+        <form id="predict-form">
+            <label for="ticker">Choose a Stock Ticker:</label>
+            <select id="ticker" name="ticker" required>
+                <option value="" disabled selected>Select a ticker&hellip;</option>
+                {% for symbol, name in ticker_choices %}
+                <option value="{{ symbol }}">{{ symbol }} &mdash; {{ name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" id="submit-btn">Predict</button>
+        </form>
+
+        <div id="status-area"></div>
+        <div id="result-area"></div>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('predict-form');
+            const tickerInput = document.getElementById('ticker');
+            const submitBtn = document.getElementById('submit-btn');
+            const statusArea = document.getElementById('status-area');
+            const resultArea = document.getElementById('result-area');
+
+            let chartInstance = null;
+            let pollTimer = null;
+
+            function setBusy(busy) {
+                submitBtn.disabled = busy;
+                tickerInput.disabled = busy;
+                submitBtn.textContent = busy ? 'Predicting' : 'Predict';
+                submitBtn.classList.toggle('loading-dots', busy);
+            }
+
+            function showError(message) {
+                resultArea.innerHTML = '';
+                statusArea.innerHTML = `<div class="error">${message}</div>`;
+            }
+
+            function clearStatus() {
+                statusArea.innerHTML = '';
+            }
+
+            function stopPolling() {
+                if (pollTimer) {
+                    clearTimeout(pollTimer);
+                    pollTimer = null;
+                }
+            }
+
+            function renderPrediction(prediction) {
+                const rows = prediction.forecasts.map(
+                    (f) => `<li>${f.date}: <strong>$${f.price.toFixed(2)}</strong></li>`
+                ).join('');
+
+                resultArea.innerHTML = `
+                    <div class="result">
+                        <h2>Prediction for ${prediction.ticker}</h2>
+                        <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+                        <h3>Next 5 trading days</h3>
+                        <ol>${rows}</ol>
+                        <p>Out-of-sample RMSE: ${prediction.rmse} &nbsp;|&nbsp; MAE: ${prediction.mae}
+                           <span class="hint">(measured on ${prediction.test_size} held-out days the model never trained on)</span></p>
+                        <p class="hint">Shaded band = 95% confidence interval, widening with forecast horizon.</p>
+                    </div>
+                `;
+
+                const historyLabels = prediction.history_labels;
+                const historyPrices = prediction.history_prices;
+                const forecastLabels = prediction.forecast_labels;
+                const forecastPrices = prediction.forecast_prices;
+                const forecastLower = prediction.forecast_lower;
+                const forecastUpper = prediction.forecast_upper;
+
+                const labels = historyLabels.concat(forecastLabels);
+                const actualData = historyPrices.concat(forecastLabels.map(() => null));
+
+                const forecastData = historyLabels.map(() => null);
+                forecastData[historyLabels.length - 1] = historyPrices[historyPrices.length - 1];
+                forecastData.push(...forecastPrices);
+
+                const lowerData = historyLabels.map(() => null);
+                lowerData[historyLabels.length - 1] = historyPrices[historyPrices.length - 1];
+                lowerData.push(...forecastLower);
+
+                const upperData = historyLabels.map(() => null);
+                upperData[historyLabels.length - 1] = historyPrices[historyPrices.length - 1];
+                upperData.push(...forecastUpper);
+
+                if (chartInstance) {
+                    chartInstance.destroy();
+                }
+
+                chartInstance = new Chart(document.getElementById('priceChart'), {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Upper 95% bound',
+                                data: upperData,
+                                borderColor: 'transparent',
+                                backgroundColor: 'rgba(255, 107, 107, 0.12)',
+                                pointRadius: 0,
+                                fill: '+1',
+                                spanGaps: false,
+                            },
+                            {
+                                label: 'Lower 95% bound',
+                                data: lowerData,
+                                borderColor: 'transparent',
+                                backgroundColor: 'rgba(255, 107, 107, 0.12)',
+                                pointRadius: 0,
+                                fill: false,
+                                spanGaps: false,
+                            },
+                            {
+                                label: 'Actual close',
+                                data: actualData,
+                                borderColor: '#4834d4',
+                                backgroundColor: 'rgba(108, 99, 255, 0.1)',
+                                borderWidth: 2,
+                                pointRadius: 0,
+                                tension: 0.15,
+                                spanGaps: false,
+                            },
+                            {
+                                label: 'Predicted close',
+                                data: forecastData,
+                                borderColor: '#ff6b6b',
+                                backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                                borderWidth: 2,
+                                borderDash: [6, 4],
+                                pointRadius: 3,
+                                tension: 0.15,
+                                spanGaps: false,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: { ticks: { maxTicksLimit: 10, autoSkip: true } },
+                            y: { ticks: { callback: (value) => '$' + value } },
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    filter: (item) => item.text !== 'Upper 95% bound' && item.text !== 'Lower 95% bound',
+                                },
+                            },
+                            tooltip: {
+                                filter: (item) => item.dataset.label === 'Actual close' || item.dataset.label === 'Predicted close',
+                                callbacks: {
+                                    label: (ctx) => `${ctx.dataset.label}: $${ctx.formattedValue}`,
+                                },
+                            },
+                        },
+                    },
+                });
+            }
+
+            function poll(jobId) {
+                fetch(`/status/${jobId}`)
+                    .then((res) => res.json())
+                    .then((job) => {
+                        if (job.status === 'pending') {
+                            pollTimer = setTimeout(() => poll(jobId), 1500);
+                            return;
+                        }
+                        setBusy(false);
+                        clearStatus();
+                        if (job.status === 'done') {
+                            renderPrediction(job.prediction);
+                        } else {
+                            showError(job.error || 'Something went wrong. Please try again.');
+                        }
+                    })
+                    .catch(() => {
+                        setBusy(false);
+                        showError('Lost connection while checking prediction status. Please try again.');
+                    });
+            }
+
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                stopPolling();
+                resultArea.innerHTML = '';
+                clearStatus();
+
+                const ticker = tickerInput.value.trim().toUpperCase();
+                if (!/^[A-Z]{1,6}(\.[A-Z]{1,3})?$/.test(ticker)) {
+                    showError('Please enter a valid ticker symbol (1-6 letters, optionally with a dot suffix like BRK.B).');
+                    return;
+                }
+
+                setBusy(true);
+                statusArea.innerHTML = '<div class="status-pending">Training the CNN+LSTM ensemble on recent history<span class="loading-dots"></span> this can take up to a minute.</div>';
+
+                const body = new URLSearchParams({ ticker });
+                fetch('/predict', { method: 'POST', body })
+                    .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+                    .then(({ ok, data }) => {
+                        if (!ok) {
+                            setBusy(false);
+                            showError(data.error || 'Could not start prediction.');
+                            return;
+                        }
+                        poll(data.job_id);
+                    })
+                    .catch(() => {
+                        setBusy(false);
+                        showError('Could not reach the server. Please try again.');
+                    });
+            });
+        })();
+    </script>
+</body>
+</html>

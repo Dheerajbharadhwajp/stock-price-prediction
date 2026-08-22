@@ -1,0 +1,355 @@
+/* Enhanced color scheme and variables */
+:root {
+    --primary: #6c63ff;
+    --primary-gradient: linear-gradient(135deg, #6c63ff, #4834d4);
+    --secondary: #ff6b6b;
+    --secondary-gradient: linear-gradient(135deg, #ff6b6b, #ee5253);
+    --accent: #00d2d3;
+    --text-primary: #2d3436;
+    --text-secondary: #636e72;
+    --bg-light: #f7f9fc;
+    --bg-card: rgba(255, 255, 255, 0.9);
+    --border-radius: 16px;
+    --shadow: 0 10px 30px rgba(108, 99, 255, 0.2);
+    --transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  
+  /* Cool background with pattern */
+  body {
+    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+    color: var(--text-primary);
+    background: var(--bg-light);
+    background-image: 
+      radial-gradient(circle at 10% 20%, rgba(108, 99, 255, 0.05) 0%, transparent 20%),
+      radial-gradient(circle at 90% 80%, rgba(255, 107, 107, 0.07) 0%, transparent 20%),
+      radial-gradient(circle at 50% 50%, rgba(0, 210, 211, 0.05) 0%, transparent 30%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  
+  /* Decorative elements */
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    z-index: -1;
+    filter: blur(80px);
+    opacity: 0.4;
+    animation: floatAround 20s infinite alternate ease-in-out;
+  }
+  
+  body::before {
+    background: var(--primary);
+    top: -100px;
+    right: -100px;
+    animation-delay: -5s;
+  }
+  
+  body::after {
+    background: var(--secondary);
+    bottom: -100px;
+    left: -100px;
+  }
+  
+  @keyframes floatAround {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(30px, 20px) scale(1.1); }
+    100% { transform: translate(-20px, 10px) scale(0.9); }
+  }
+  
+  /* Enhanced container with glassmorphism */
+  .container {
+    max-width: 900px;
+    margin: 4rem auto;
+    background: var(--bg-card);
+    padding: 2.5rem;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    transition: var(--transition);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  /* Decorative corner accent */
+  .container::before {
+    content: "";
+    position: absolute;
+    top: -50px;
+    right: -50px;
+    width: 100px;
+    height: 100px;
+    background: var(--secondary-gradient);
+    border-radius: 50%;
+    opacity: 0.7;
+    transition: var(--transition);
+  }
+  
+  .container:hover {
+    box-shadow: 0 20px 40px rgba(108, 99, 255, 0.3);
+    transform: translateY(-10px) scale(1.02);
+  }
+  
+  .container:hover::before {
+    transform: scale(1.2) rotate(10deg);
+  }
+  
+  /* Typography with gradient */
+  h1, h2 {
+    text-align: center;
+    margin-top: 0;
+    line-height: 1.2;
+    position: relative;
+  }
+  
+  h1 {
+    font-size: 2.4rem;
+    margin-bottom: 1.5rem;
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: titleEntrance 1s ease forwards;
+  }
+  
+  h2 {
+    font-size: 1.8rem;
+    margin-bottom: 1.2rem;
+    color: var(--text-secondary);
+    animation: titleEntrance 1s 0.2s ease forwards;
+    opacity: 0;
+    animation-fill-mode: forwards;
+  }
+  
+  @keyframes titleEntrance {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  /* Form elements with enhanced styling */
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    animation: formEntrance 0.8s 0.4s ease forwards;
+    opacity: 0;
+    transform: translateY(20px);
+    animation-fill-mode: forwards;
+  }
+  
+  @keyframes formEntrance {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  input[type="text"] {
+    padding: 1rem 1.2rem;
+    border: 2px solid rgba(108, 99, 255, 0.2);
+    border-radius: calc(var(--border-radius) / 2);
+    font-size: 1rem;
+    transition: var(--transition);
+    outline: none;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(5px);
+  }
+  
+  input[type="text"]:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(108, 99, 255, 0.15);
+    transform: translateY(-3px);
+  }
+  
+  input[type="text"]::placeholder {
+    color: #a0a0a0;
+  }
+
+  select#ticker {
+    padding: 1rem 1.2rem;
+    border: 2px solid rgba(108, 99, 255, 0.2);
+    border-radius: calc(var(--border-radius) / 2);
+    font-size: 1rem;
+    font-family: inherit;
+    color: var(--text-primary);
+    transition: var(--transition);
+    outline: none;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(5px);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236c63ff'%3E%3Cpath d='M5.5 7.5l4.5 4.5 4.5-4.5' stroke='%236c63ff' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1.1rem;
+    cursor: pointer;
+  }
+
+  select#ticker:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(108, 99, 255, 0.15);
+    transform: translateY(-3px);
+  }
+
+  select#ticker:disabled {
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+  
+  /* Cool button with gradient and effects */
+  button {
+    background: var(--primary-gradient);
+    color: white;
+    border: none;
+    padding: 1rem;
+    border-radius: calc(var(--border-radius) / 2);
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: var(--transition);
+    outline: none;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 5px 15px rgba(108, 99, 255, 0.3);
+  }
+  
+  button::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: 0.5s;
+  }
+  
+  button:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(108, 99, 255, 0.4);
+  }
+  
+  button:hover::before {
+    left: 100%;
+  }
+  
+  button:active {
+    transform: translateY(0);
+  }
+  
+  /* Results section with animation */
+  .results {
+    margin-top: 2.5rem;
+    padding: 1.5rem;
+    background: rgba(108, 99, 255, 0.08);
+    border-left: 5px solid var(--primary);
+    border-radius: calc(var(--border-radius) / 2);
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+    animation: resultsAppear 0.6s ease forwards;
+    transform-origin: top;
+  }
+  
+  @keyframes resultsAppear {
+    from { opacity: 0; transform: scaleY(0.8); }
+    to { opacity: 1; transform: scaleY(1); }
+  }
+  
+  .results:hover {
+    background: rgba(108, 99, 255, 0.12);
+    transform: translateX(5px);
+  }
+  
+  .results::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 80px;
+    height: 80px;
+    background: radial-gradient(circle, rgba(108, 99, 255, 0.1) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  
+  /* Historical + forecast price chart */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 340px;
+    margin: 1.5rem 0;
+  }
+
+  .status-pending {
+    margin-top: 1.5rem;
+    padding: 1rem 1.2rem;
+    background: rgba(108, 99, 255, 0.08);
+    border-left: 5px solid var(--primary);
+    border-radius: calc(var(--border-radius) / 2);
+    color: var(--text-secondary);
+  }
+
+  .hint {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+  }
+
+  button:disabled {
+    opacity: 0.7;
+    cursor: progress;
+    transform: none !important;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .container {
+      margin: 2rem auto;
+      padding: 1.5rem;
+      width: 85%;
+    }
+    
+    h1 {
+      font-size: 1.8rem;
+    }
+    
+    h2 {
+      font-size: 1.5rem;
+    }
+  }
+  
+  /* Animated dots for loading (can be used with JavaScript) */
+  .loading-dots::after {
+    content: ".";
+    animation: dots 1.5s steps(5, end) infinite;
+  }
+  
+  @keyframes dots {
+    0%, 20% { content: "."; }
+    40% { content: ".."; }
+    60% { content: "..."; }
+    80%, 100% { content: ""; }
+  }
+  
+  /* Pulse animation for important elements */
+  .pulse {
+    animation: pulse 2s infinite;
+  }
+  
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+  
+  /* Floating animation for elements */
+  .float {
+    animation: float 6s ease-in-out infinite;
+  }
+  
+  @keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0px); }
+  }
